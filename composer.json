@@ -1,0 +1,26 @@
+{
+    "name": "akbar/blog-frontend-php",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Akbar\\BlogFrontendPhp\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Toad169",
+            "email": "mamangpunten893@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.0",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "config": {
+        "vendor-dir": "vendor"
+    },
+    "scripts": {
+        "dev": "php -S 0.0.0.0:3001 -t public"
+    }
+}
