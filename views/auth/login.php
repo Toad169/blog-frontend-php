@@ -1,6 +1,6 @@
 <?php
 // views/auth/login.php
-ob_start();
+// ob_start();
 ?>
 <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
     <div class="max-w-md w-full space-y-8" x-data="{ loading: false }">
@@ -98,5 +98,5 @@ ob_start();
     </div>
 </div>
 <?php
-$content = ob_get_clean();
+// $content = ob_get_clean();
 ?>

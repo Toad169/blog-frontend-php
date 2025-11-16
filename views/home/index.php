@@ -1,6 +1,6 @@
 <?php
 // views/home/index.php
-ob_start();
+// ob_start();
 ?>
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Hero Section -->
@@ -86,5 +86,5 @@ ob_start();
     </div>
 </div>
 <?php
-$content = ob_get_clean();
+// $content = ob_get_clean();
 ?>

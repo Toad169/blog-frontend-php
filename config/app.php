@@ -2,7 +2,7 @@
 // config/app.php
 return [
     'name' => 'Blog Frontend',
-    'url' => 'http://localhost:3001',
+    'url' => 'http://localhost:8080',
     'api_url' => 'http://localhost:3000/api',
     'timezone' => 'Asia/Jakarta',
     

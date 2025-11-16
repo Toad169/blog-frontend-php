@@ -1,17 +1,32 @@
 <?php
-// public/index.php
-require_once __DIR__ . '/../vendor/autoload.php';
-
+// public/index.php - Clean production version
 session_start();
 
-// Load configuration
-$config = require __DIR__ . '/../config/app.php';
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
-// Simple router
+// Basic autoloader
+spl_autoload_register(function ($class) {
+    $prefix = 'BlogFrontend\\';
+    $base_dir = __DIR__ . '/../src/';
+    
+    $len = strlen($prefix);
+    if (strncmp($prefix, $class, $len) !== 0) return;
+    
+    $relative_class = substr($class, $len);
+    $file = $base_dir . str_replace('\\', '/', $relative_class) . '.php';
+    
+    if (file_exists($file)) require $file;
+});
+
+// Load config
+$configPath = __DIR__ . '/../config/app.php';
+$config = file_exists($configPath) ? require $configPath : ['name' => 'Blog', 'api_url' => 'http://localhost:3000/api'];
+
+// Routing
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $requestMethod = $_SERVER['REQUEST_METHOD'];
 
-// Route definitions
 $routes = [
     'GET' => [
         '/' => 'HomeController@index',
@@ -27,16 +42,20 @@ $routes = [
     ]
 ];
 
-// Route matching
-if (isset($routes[$requestMethod][$requestUri])) {
-    $route = $routes[$requestMethod][$requestUri];
-    list($controller, $method) = explode('@', $route);
-    
+$handler = $routes[$requestMethod][$requestUri] ?? null;
+
+if ($handler) {
+    list($controller, $method) = explode('@', $handler);
     $controllerClass = "BlogFrontend\\Controllers\\{$controller}";
-    $controllerInstance = new $controllerClass($config);
-    $controllerInstance->$method();
+    
+    if (class_exists($controllerClass) && method_exists($controllerInstance = new $controllerClass($config), $method)) {
+        $controllerInstance->$method();
+    } else {
+        http_response_code(404);
+        echo "404 - Page Not Found";
+    }
 } else {
     http_response_code(404);
-    echo "Page not found";
+    echo "404 - Page Not Found";
 }
 ?>

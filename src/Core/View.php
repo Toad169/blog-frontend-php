@@ -12,33 +12,23 @@ class View {
         // Extract data to variables
         extract($data);
         
-        // Start output buffering
+        // Start output buffering to capture the view content
         ob_start();
-        
-        // Include the view file
         include $viewPath;
-        
-        // Get the contents and clean buffer
         $content = ob_get_clean();
         
-        // Include layout
+        // Now include the layout with the captured content
         $layoutPath = __DIR__ . '/../../views/layouts/app.php';
         if (file_exists($layoutPath)) {
+            // Extract data again for layout access
+            extract($data);
             include $layoutPath;
         } else {
+            // If no layout, just output the content
             echo $content;
         }
-    }
-    
-    public static function component($component, $data = []) {
-        $componentPath = __DIR__ . '/../../views/components/' . $component . '.php';
         
-        if (!file_exists($componentPath)) {
-            throw new \Exception("Component file not found: {$componentPath}");
-        }
-        
-        extract($data);
-        include $componentPath;
+        return true;
     }
 }
 ?>

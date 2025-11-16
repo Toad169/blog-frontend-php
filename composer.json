@@ -21,6 +21,6 @@
         "vendor-dir": "vendor"
     },
     "scripts": {
-        "dev": "php -S 0.0.0.0:3001 -t public"
+        "dev": "php -S 0.0.0.0:8080 -t public"
     }
 }
