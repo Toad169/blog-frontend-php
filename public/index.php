@@ -27,6 +27,7 @@ $config = file_exists($configPath) ? require $configPath : ['name' => 'Blog', 'a
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $requestMethod = $_SERVER['REQUEST_METHOD'];
 
+// Add these routes to your existing routes array in index.php
 $routes = [
     'GET' => [
         '/' => 'HomeController@index',
@@ -34,11 +35,35 @@ $routes = [
         '/register' => 'AuthController@showRegister',
         '/logout' => 'AuthController@logout',
         '/profile' => 'AuthController@showProfile',
+        
+        // Blog routes
+        '/posts' => 'PostController@index',
+        '/posts/create' => 'PostController@create',
+        '/posts/{slug}' => 'PostController@show',
+        '/posts/{slug}/edit' => 'PostController@edit',
+        
+        '/categories' => 'CategoryController@index',
+        '/categories/{id}' => 'CategoryController@show',
+        '/categories/{id}/posts' => 'CategoryController@posts',
+        
+        '/tags' => 'TagController@index',
+        '/tags/{name}' => 'TagController@show',
     ],
     'POST' => [
         '/login' => 'AuthController@login',
         '/register' => 'AuthController@register',
         '/profile' => 'AuthController@updateProfile',
+        
+        // Blog actions
+        '/posts' => 'PostController@store',
+        '/posts/{slug}' => 'PostController@update',
+        '/posts/{slug}/delete' => 'PostController@destroy',
+        
+        '/comments' => 'CommentController@store',
+        '/comments/{id}' => 'CommentController@update',
+        '/comments/{id}/delete' => 'CommentController@destroy',
+        
+        '/votes' => 'VoteController@store',
     ]
 ];
 

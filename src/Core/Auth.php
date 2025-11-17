@@ -18,6 +18,15 @@ class Auth {
         return !empty($_SESSION['user']);
     }
     
+    public function isVerified() {
+        $user = $this->user();
+        return $user && $user['emailVerified'];
+    }
+    
+    public function isAdmin() {
+        $user = $this->user();
+        return $user && in_array($user['role'], ['admin', 'mod']);
+    }
     public function login($email, $password) {
         $response = $this->apiClient->post('/auth/login', [
             'email' => $email,
