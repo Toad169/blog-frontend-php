@@ -58,6 +58,8 @@ $routes = [
         '/posts/{slug}/delete' => ['controller' => 'PostController', 'method' => 'destroy'],
         '/comments/{id}' => ['controller' => 'CommentController', 'method' => 'update'],
         '/comments/{id}/delete' => ['controller' => 'CommentController', 'method' => 'destroy'],
+
+        '/votes' => ['controller' => 'VoteController', 'method' => 'store'],
     ]
 ];
 

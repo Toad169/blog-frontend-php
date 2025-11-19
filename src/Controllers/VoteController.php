@@ -1,9 +1,6 @@
 <?php
-// src/Controllers/VoteController.php - Updated
+// src/Controllers/VoteController.php - FIXED VERSION
 namespace BlogFrontend\Controllers;
-
-use BlogFrontend\Core\View;
-use BlogFrontend\Core\Auth;
 
 class VoteController {
     private $config;
@@ -12,7 +9,7 @@ class VoteController {
     
     public function __construct($config) {
         $this->config = $config;
-        $this->auth = new Auth($config);
+        $this->auth = new \BlogFrontend\Core\Auth($config);
         $this->apiClient = new \BlogFrontend\Core\ApiClient($config['api_url']);
     }
     
@@ -26,8 +23,8 @@ class VoteController {
         
         $voteData = [
             'targetId' => $_POST['targetId'] ?? '',
-            'targetType' => $_POST['targetType'] ?? '', // 'post' or 'comment'
-            'type' => $_POST['type'] ?? '' // 'up' or 'down'
+            'targetType' => $_POST['targetType'] ?? '',
+            'type' => $_POST['type'] ?? ''
         ];
 
         // Validate input
@@ -37,18 +34,6 @@ class VoteController {
             exit;
         }
 
-        if (!in_array($voteData['targetType'], ['post', 'comment'])) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Invalid target type']);
-            exit;
-        }
-
-        if (!in_array($voteData['type'], ['up', 'down'])) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Invalid vote type']);
-            exit;
-        }
-        
         $response = $this->apiClient->post('/votes', $voteData, $this->auth->getToken());
         
         header('Content-Type: application/json');
@@ -73,18 +58,14 @@ class VoteController {
 
     // Get user's vote for a target
     public function getUserVote($targetId = null, $targetType = null) {
-        if (!$this->auth->check()) {
-            echo json_encode(['vote' => null]);
-            exit;
-        }
-
         if (empty($targetId) || empty($targetType)) {
             http_response_code(400);
             echo json_encode(['success' => false, 'error' => 'Missing parameters']);
             exit;
         }
 
-        $response = $this->apiClient->get("/votes/{$targetId}/{$targetType}", $this->auth->getToken());
+        $token = $this->auth->check() ? $this->auth->getToken() : null;
+        $response = $this->apiClient->get("/votes/{$targetId}/{$targetType}", null, $token);
         
         header('Content-Type: application/json');
         echo json_encode($response);

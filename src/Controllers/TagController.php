@@ -1,5 +1,5 @@
 <?php
-// src/Controllers/TagController.php - Updated
+// src/Controllers/TagController.php - FIXED VERSION
 namespace BlogFrontend\Controllers;
 
 use BlogFrontend\Core\View;
@@ -52,6 +52,7 @@ class TagController {
             exit;
         }
         
+        // Use the tag parameter to filter posts
         $response = $this->apiClient->get('/posts', ['tag' => $name]);
         
         // Process posts

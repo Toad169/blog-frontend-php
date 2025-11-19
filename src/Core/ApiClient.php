@@ -1,4 +1,5 @@
 <?php
+// src/Core/ApiClient.php - FIXED VERSION
 namespace BlogFrontend\Core;
 
 class ApiClient {
@@ -10,6 +11,13 @@ class ApiClient {
     
     public function request($endpoint, $method = 'GET', $data = null, $token = null) {
         $url = $this->baseUrl . $endpoint;
+        
+        // Handle GET request with query parameters
+        if (strtoupper($method) === 'GET' && $data && is_array($data)) {
+            $queryString = http_build_query($data);
+            $url .= '?' . $queryString;
+        }
+        
         $ch = curl_init();
         
         $headers = [
@@ -29,6 +37,7 @@ class ApiClient {
             CURLOPT_SSL_VERIFYPEER => false,
         ]);
         
+        // Only add POST data for non-GET requests
         if ($data && in_array(strtoupper($method), ['POST', 'PUT', 'PATCH'])) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
         }
@@ -69,8 +78,8 @@ class ApiClient {
     }
     
     // Convenience methods
-    public function get($endpoint, $token = null) {
-        return $this->request($endpoint, 'GET', null, $token);
+    public function get($endpoint, $data = null, $token = null) {
+        return $this->request($endpoint, 'GET', $data, $token);
     }
     
     public function post($endpoint, $data, $token = null) {

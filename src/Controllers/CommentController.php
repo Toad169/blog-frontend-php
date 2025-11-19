@@ -64,7 +64,7 @@ class CommentController {
         $user = $this->auth->user();
     
         // Check if user owns the comment or is admin/moderator
-        if ($comment['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+        if ($comment['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only edit your own comments';
             header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
             exit;

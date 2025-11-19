@@ -162,7 +162,7 @@ class PostController {
         $user = $this->auth->user();
     
         // Check if user owns the post or is admin/moderator
-        if ($post['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+        if ($post['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only edit your own posts';
             header('Location: /posts/' . $slug);
             exit;
@@ -178,13 +178,19 @@ class PostController {
             $tagNames[] = $postTag['tag']['name'];
         }
     
+        // Prepare category IDs
+        $currentCategoryIds = [];
+        foreach ($post['categories'] as $postCategory) {
+            $currentCategoryIds[] = $postCategory['categoryId'];
+        }
+    
         View::render('posts.edit', [
             'user' => $user,
             'config' => $this->config,
             'post' => $post,
             'categories' => $categories,
             'currentTags' => implode(', ', $tagNames),
-            'currentCategoryIds' => array_column($post['categories'], 'categoryId')
+            'currentCategoryIds' => $currentCategoryIds
         ]);
     }
     
