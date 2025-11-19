@@ -169,12 +169,13 @@
                                     <i class="h-3 w-3 mr-1" data-lucide="edit"></i>
                                     Edit
                                 </a>
-                                <a href="/comments/<?php echo $comment['id']; ?>/delete" 
-                                   onclick="return confirm('Are you sure you want to delete this comment?')"
-                                   class="text-red-600 hover:text-red-800 flex items-center">
-                                    <i class="h-3 w-3 mr-1" data-lucide="trash-2"></i>
-                                    Delete
-                                </a>
+                                <!-- Change comment delete from <a> to <form> -->
+                                <form method="POST" action="/comments/<?php echo $comment['id']; ?>/delete" class="inline" onsubmit="return confirm('Are you sure you want to delete this comment?')">
+                                    <button type="submit" class="text-red-600 hover:text-red-800 flex items-center">
+                                        <i class="h-3 w-3 mr-1" data-lucide="trash-2"></i>
+                                        Delete
+                                    </button>
+                                </form>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -187,7 +188,7 @@
 </div>
 
 <script>
-// Enhanced Alpine.js component for voting
+// Enhanced Alpine.js component for voting - FIXED VERSION
 function voteComponent(targetId, targetType) {
     return {
         targetId: targetId,
@@ -202,15 +203,25 @@ function voteComponent(targetId, targetType) {
         
         async loadVoteData() {
             try {
+                console.log('Loading vote data for:', this.targetId, this.targetType);
+                
                 // Load user vote
                 const voteResponse = await fetch(`/votes/${this.targetId}/${this.targetType}`);
                 const voteData = await voteResponse.json();
-                this.userVote = voteData.vote;
+                console.log('User vote response:', voteData);
+                
+                if (voteData.success) {
+                    this.userVote = voteData.vote;
+                }
                 
                 // Load vote counts
                 const countResponse = await fetch(`/votes/counts/${this.targetId}/${this.targetType}`);
                 const countData = await countResponse.json();
-                this.score = countData.score || 0;
+                console.log('Vote counts response:', countData);
+                
+                if (countData.success) {
+                    this.score = countData.score || 0;
+                }
             } catch (error) {
                 console.error('Error loading vote data:', error);
             }
@@ -220,6 +231,7 @@ function voteComponent(targetId, targetType) {
             if (this.loading) return;
             
             if (!<?php echo isset($user) && $user ? 'true' : 'false'; ?>) {
+                alert('Please login to vote');
                 window.location.href = '/login';
                 return;
             }
@@ -227,6 +239,8 @@ function voteComponent(targetId, targetType) {
             this.loading = true;
             
             try {
+                console.log('Voting:', type, 'on', this.targetId, this.targetType);
+                
                 const formData = new FormData();
                 formData.append('targetId', this.targetId);
                 formData.append('targetType', this.targetType);
@@ -238,15 +252,17 @@ function voteComponent(targetId, targetType) {
                 });
                 
                 const result = await response.json();
+                console.log('Vote result:', result);
                 
                 if (result.success) {
+                    // Reload the vote data
                     await this.loadVoteData();
                 } else {
                     alert(result.error || 'Failed to vote');
                 }
             } catch (error) {
                 console.error('Error voting:', error);
-                alert('Failed to vote');
+                alert('Failed to vote - check console for details');
             } finally {
                 this.loading = false;
             }

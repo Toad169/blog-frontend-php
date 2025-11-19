@@ -1,5 +1,5 @@
 <?php
-// src/Controllers/PostController.php - Updated
+// src/Controllers/PostController.php - FIXED VERSION
 namespace BlogFrontend\Controllers;
 
 use BlogFrontend\Core\View;
@@ -60,24 +60,6 @@ class PostController {
             'post' => $post
         ]);
     }
-    
-    // Process post data to fix image URLs and other issues
-    private function processPost($post) {
-        // Fix image URL
-        if (!empty($post['imageUrl']) && strpos($post['imageUrl'], 'http') !== 0) {
-            $post['imageUrl'] = $this->config['api_url'] . $post['imageUrl'];
-        }
-        
-        // Ensure arrays exist
-        $post['tags'] = $post['tags'] ?? [];
-        $post['categories'] = $post['categories'] ?? [];
-        $post['comments'] = $post['comments'] ?? [];
-        $post['_count'] = $post['_count'] ?? ['comments' => 0, 'votes' => 0];
-        
-        return $post;
-    }
-    
-    // ... rest of your existing methods (create, store, etc.) ...
     
     // Show post creation form (verified users only)
     public function create() {
@@ -161,7 +143,7 @@ class PostController {
         $post = $response['data'];
         $user = $this->auth->user();
     
-        // Check if user owns the post or is admin/moderator
+        // FIXED: Check user ID properly - use 'userId' field from post
         if ($post['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only edit your own posts';
             header('Location: /posts/' . $slug);
@@ -172,16 +154,22 @@ class PostController {
         $categoriesResponse = $this->apiClient->get('/categories');
         $categories = $categoriesResponse['success'] ? $categoriesResponse['data']['categories'] : [];
     
+        // Ensure arrays exist
+        $post['tags'] = $post['tags'] ?? [];
+        $post['categories'] = $post['categories'] ?? [];
+    
         // Prepare tags for display
         $tagNames = [];
         foreach ($post['tags'] as $postTag) {
             $tagNames[] = $postTag['tag']['name'];
         }
     
-        // Prepare category IDs
+        // Prepare category IDs - FIXED with proper null checking
         $currentCategoryIds = [];
         foreach ($post['categories'] as $postCategory) {
-            $currentCategoryIds[] = $postCategory['categoryId'];
+            if (isset($postCategory['category']['id'])) {
+                $currentCategoryIds[] = $postCategory['category']['id'];
+            }
         }
     
         View::render('posts.edit', [
@@ -215,7 +203,8 @@ class PostController {
         $post = $postResponse['data'];
         $user = $this->auth->user();
     
-        if ($post['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+        // FIXED: Check user ID properly
+        if ($post['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only edit your own posts';
             header('Location: /posts/' . $slug);
             exit;
@@ -262,7 +251,8 @@ class PostController {
         $post = $postResponse['data'];
         $user = $this->auth->user();
     
-        if ($post['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+        // FIXED: Check user ID properly
+        if ($post['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only delete your own posts';
             header('Location: /posts/' . $slug);
             exit;
@@ -279,6 +269,22 @@ class PostController {
             header('Location: /posts/' . $slug);
             exit;
         }
+    }
+    
+    // Process post data to fix image URLs and other issues
+    private function processPost($post) {
+        // Fix image URL
+        if (!empty($post['imageUrl']) && strpos($post['imageUrl'], 'http') !== 0) {
+            $post['imageUrl'] = $this->config['api_url'] . $post['imageUrl'];
+        }
+        
+        // Ensure arrays exist
+        $post['tags'] = $post['tags'] ?? [];
+        $post['categories'] = $post['categories'] ?? [];
+        $post['comments'] = $post['comments'] ?? [];
+        $post['_count'] = $post['_count'] ?? ['comments' => 0, 'votes' => 0];
+        
+        return $post;
     }
 }
 ?>

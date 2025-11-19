@@ -77,11 +77,12 @@
                     </a>
                 </div>
                 <div class="flex space-x-4">
-                    <a href="/posts/<?php echo $post['slug']; ?>/delete" 
-                       onclick="return confirm('Are you sure you want to delete this post? This action cannot be undone.')"
-                       class="px-4 py-2 border border-red-300 text-red-700 rounded-md hover:bg-red-50 transition-colors">
-                        Delete Post
-                    </a>
+                <!-- Change the delete link to a form -->
+                    <form method="POST" action="/posts/<?php echo $post['slug']; ?>/delete" class="inline" onsubmit="return confirm('Are you sure you want to delete this post? This action cannot be undone.')">
+                        <button type="submit" class="px-4 py-2 border border-red-300 text-red-700 rounded-md hover:bg-red-50 transition-colors">
+                            Delete Post
+                        </button>
+                    </form>
                     <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors">
                         Update Post
                     </button>

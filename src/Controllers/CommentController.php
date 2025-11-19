@@ -1,5 +1,5 @@
 <?php
-// src/Controllers/CommentController.php
+// src/Controllers/CommentController.php - FIXED VERSION
 namespace BlogFrontend\Controllers;
 
 use BlogFrontend\Core\View;
@@ -41,7 +41,7 @@ class CommentController {
         exit;
     }
     
-    // Update comment (comment owner or admin/moderator)
+    // Edit comment (comment owner or admin/moderator)
     public function edit($id = null) {
         if (!$this->auth->check()) {
             header('Location: /login');
@@ -63,7 +63,7 @@ class CommentController {
         $comment = $response['data'];
         $user = $this->auth->user();
     
-        // Check if user owns the comment or is admin/moderator
+        // FIXED: Check user ID properly - use 'userId' field from comment
         if ($comment['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only edit your own comments';
             header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
@@ -103,7 +103,8 @@ class CommentController {
         $comment = $commentResponse['data'];
         $user = $this->auth->user();
     
-        if ($comment['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+        // FIXED: Check user ID properly
+        if ($comment['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only edit your own comments';
             header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
             exit;
@@ -147,7 +148,8 @@ class CommentController {
         $comment = $commentResponse['data'];
         $user = $this->auth->user();
     
-        if ($comment['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+        // FIXED: Check user ID properly
+        if ($comment['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only delete your own comments';
             header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
             exit;
@@ -164,6 +166,5 @@ class CommentController {
         header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
         exit;
     }
-    
 }
 ?>
