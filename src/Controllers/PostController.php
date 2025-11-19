@@ -1,5 +1,5 @@
 <?php
-// src/Controllers/PostController.php
+// src/Controllers/PostController.php - Updated
 namespace BlogFrontend\Controllers;
 
 use BlogFrontend\Core\View;
@@ -20,6 +20,11 @@ class PostController {
     public function index() {
         $response = $this->apiClient->get('/posts');
         $posts = $response['success'] ? $response['data']['posts'] : [];
+        
+        // Process posts to fix image URLs
+        foreach ($posts as &$post) {
+            $post = $this->processPost($post);
+        }
         
         View::render('posts.index', [
             'user' => $this->auth->user(),
@@ -47,12 +52,32 @@ class PostController {
             return;
         }
         
+        $post = $this->processPost($response['data']);
+        
         View::render('posts.show', [
             'user' => $this->auth->user(),
             'config' => $this->config,
-            'post' => $response['data']
+            'post' => $post
         ]);
     }
+    
+    // Process post data to fix image URLs and other issues
+    private function processPost($post) {
+        // Fix image URL
+        if (!empty($post['imageUrl']) && strpos($post['imageUrl'], 'http') !== 0) {
+            $post['imageUrl'] = $this->config['api_url'] . $post['imageUrl'];
+        }
+        
+        // Ensure arrays exist
+        $post['tags'] = $post['tags'] ?? [];
+        $post['categories'] = $post['categories'] ?? [];
+        $post['comments'] = $post['comments'] ?? [];
+        $post['_count'] = $post['_count'] ?? ['comments' => 0, 'votes' => 0];
+        
+        return $post;
+    }
+    
+    // ... rest of your existing methods (create, store, etc.) ...
     
     // Show post creation form (verified users only)
     public function create() {

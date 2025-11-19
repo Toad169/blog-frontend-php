@@ -1,5 +1,5 @@
 <?php
-// src/Controllers/TagController.php
+// src/Controllers/TagController.php - Updated
 namespace BlogFrontend\Controllers;
 
 use BlogFrontend\Core\View;
@@ -18,23 +18,23 @@ class TagController {
     
     // Show all tags (public)
     public function index() {
-        // You might want to create a tags endpoint in your API
-        // For now, we'll get tags from posts
         $response = $this->apiClient->get('/posts');
         $posts = $response['success'] ? $response['data']['posts'] : [];
         
         // Extract unique tags from posts
         $tags = [];
         foreach ($posts as $post) {
-            foreach ($post['tags'] as $postTag) {
-                $tagName = $postTag['tag']['name'];
-                if (!isset($tags[$tagName])) {
-                    $tags[$tagName] = [
-                        'name' => $tagName,
-                        'count' => 0
-                    ];
+            if (!empty($post['tags'])) {
+                foreach ($post['tags'] as $postTag) {
+                    $tagName = $postTag['tag']['name'];
+                    if (!isset($tags[$tagName])) {
+                        $tags[$tagName] = [
+                            'name' => $tagName,
+                            'count' => 0
+                        ];
+                    }
+                    $tags[$tagName]['count']++;
                 }
-                $tags[$tagName]['count']++;
             }
         }
         
@@ -54,13 +54,35 @@ class TagController {
         
         $response = $this->apiClient->get('/posts', ['tag' => $name]);
         
+        // Process posts
+        $posts = [];
+        if ($response['success'] && !empty($response['data']['posts'])) {
+            foreach ($response['data']['posts'] as $post) {
+                $posts[] = $this->processPost($post);
+            }
+        }
+        
         View::render('tags.show', [
             'user' => $this->auth->user(),
             'config' => $this->config,
-            'posts' => $response['success'] ? $response['data']['posts'] : [],
+            'posts' => $posts,
             'tag' => $name,
             'pagination' => $response['data']['pagination'] ?? null
         ]);
+    }
+    
+    private function processPost($post) {
+        // Fix image URL
+        if (!empty($post['imageUrl']) && strpos($post['imageUrl'], 'http') !== 0) {
+            $post['imageUrl'] = $this->config['api_url'] . $post['imageUrl'];
+        }
+        
+        // Ensure arrays exist
+        $post['tags'] = $post['tags'] ?? [];
+        $post['categories'] = $post['categories'] ?? [];
+        $post['_count'] = $post['_count'] ?? ['comments' => 0, 'votes' => 0];
+        
+        return $post;
     }
 }
 ?>

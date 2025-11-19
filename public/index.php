@@ -1,5 +1,5 @@
 <?php
-// public/index.php - Clean production version
+// public/index.php - Updated routing system
 session_start();
 
 error_reporting(E_ALL);
@@ -23,61 +23,73 @@ spl_autoload_register(function ($class) {
 $configPath = __DIR__ . '/../config/app.php';
 $config = file_exists($configPath) ? require $configPath : ['name' => 'Blog', 'api_url' => 'http://localhost:3000/api'];
 
-// Routing
+// Get request info
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $requestMethod = $_SERVER['REQUEST_METHOD'];
 
-// Add these routes to your existing routes array in index.php
+// Simple routing with dynamic parameter support
 $routes = [
     'GET' => [
-        '/' => 'HomeController@index',
-        '/login' => 'AuthController@showLogin',
-        '/register' => 'AuthController@showRegister',
-        '/logout' => 'AuthController@logout',
-        '/profile' => 'AuthController@showProfile',
-        
-        // Blog routes
-        '/posts' => 'PostController@index',
-        '/posts/create' => 'PostController@create',
-        '/posts/{slug}' => 'PostController@show',
-        '/posts/{slug}/edit' => 'PostController@edit',
-        
-        '/categories' => 'CategoryController@index',
-        '/categories/{id}' => 'CategoryController@show',
-        '/categories/{id}/posts' => 'CategoryController@posts',
-        
-        '/tags' => 'TagController@index',
-        '/tags/{name}' => 'TagController@show',
+        '/' => ['controller' => 'HomeController', 'method' => 'index'],
+        '/login' => ['controller' => 'AuthController', 'method' => 'showLogin'],
+        '/register' => ['controller' => 'AuthController', 'method' => 'showRegister'],
+        '/logout' => ['controller' => 'AuthController', 'method' => 'logout'],
+        '/profile' => ['controller' => 'AuthController', 'method' => 'showProfile'],
+        '/posts' => ['controller' => 'PostController', 'method' => 'index'],
+        '/posts/create' => ['controller' => 'PostController', 'method' => 'create'],
+        '/categories' => ['controller' => 'CategoryController', 'method' => 'index'],
+        '/tags' => ['controller' => 'TagController', 'method' => 'index'],
     ],
     'POST' => [
-        '/login' => 'AuthController@login',
-        '/register' => 'AuthController@register',
-        '/profile' => 'AuthController@updateProfile',
-        
-        // Blog actions
-        '/posts' => 'PostController@store',
-        '/posts/{slug}' => 'PostController@update',
-        '/posts/{slug}/delete' => 'PostController@destroy',
-        
-        '/comments' => 'CommentController@store',
-        '/comments/{id}' => 'CommentController@update',
-        '/comments/{id}/delete' => 'CommentController@destroy',
-        
-        '/votes' => 'VoteController@store',
+        '/login' => ['controller' => 'AuthController', 'method' => 'login'],
+        '/register' => ['controller' => 'AuthController', 'method' => 'register'],
+        '/profile' => ['controller' => 'AuthController', 'method' => 'updateProfile'],
+        '/posts' => ['controller' => 'PostController', 'method' => 'store'],
+        '/comments' => ['controller' => 'CommentController', 'method' => 'store'],
+        '/votes' => ['controller' => 'VoteController', 'method' => 'store'],
     ]
 ];
 
+// Handle dynamic routes
 $handler = $routes[$requestMethod][$requestUri] ?? null;
 
+// Check for dynamic post routes: /posts/{slug}
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/posts/([^/]+)$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'PostController', 'method' => 'show', 'params' => [$matches[1]]];
+}
+
+// Check for dynamic category routes: /categories/{id}
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/categories/([^/]+)$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'CategoryController', 'method' => 'show', 'params' => [$matches[1]]];
+}
+
+// Check for dynamic category posts routes: /categories/{id}/posts
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/categories/([^/]+)/posts$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'CategoryController', 'method' => 'posts', 'params' => [$matches[1]]];
+}
+
+// Check for dynamic tag routes: /tags/{name}
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/tags/([^/]+)$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'TagController', 'method' => 'show', 'params' => [$matches[1]]];
+}
+
 if ($handler) {
-    list($controller, $method) = explode('@', $handler);
-    $controllerClass = "BlogFrontend\\Controllers\\{$controller}";
+    $controllerClass = "BlogFrontend\\Controllers\\{$handler['controller']}";
     
-    if (class_exists($controllerClass) && method_exists($controllerInstance = new $controllerClass($config), $method)) {
-        $controllerInstance->$method();
+    if (class_exists($controllerClass)) {
+        $controllerInstance = new $controllerClass($config);
+        $method = $handler['method'];
+        $params = $handler['params'] ?? [];
+        
+        if (method_exists($controllerInstance, $method)) {
+            call_user_func_array([$controllerInstance, $method], $params);
+        } else {
+            http_response_code(404);
+            echo "404 - Method Not Found";
+        }
     } else {
         http_response_code(404);
-        echo "404 - Page Not Found";
+        echo "404 - Controller Not Found";
     }
 } else {
     http_response_code(404);

@@ -1,5 +1,5 @@
 <?php
-// src/Controllers/CategoryController.php
+// src/Controllers/CategoryController.php - Updated
 namespace BlogFrontend\Controllers;
 
 use BlogFrontend\Core\View;
@@ -62,13 +62,35 @@ class CategoryController {
         
         $response = $this->apiClient->get("/categories/{$id}/posts");
         
+        // Process posts
+        $posts = [];
+        if ($response['success'] && !empty($response['data']['posts'])) {
+            foreach ($response['data']['posts'] as $post) {
+                $posts[] = $this->processPost($post);
+            }
+        }
+        
         View::render('categories.posts', [
             'user' => $this->auth->user(),
             'config' => $this->config,
-            'posts' => $response['success'] ? $response['data']['posts'] : [],
+            'posts' => $posts,
             'category' => $response['success'] ? $response['data']['category'] : null,
             'pagination' => $response['data']['pagination'] ?? null
         ]);
+    }
+    
+    private function processPost($post) {
+        // Fix image URL
+        if (!empty($post['imageUrl']) && strpos($post['imageUrl'], 'http') !== 0) {
+            $post['imageUrl'] = $this->config['api_url'] . $post['imageUrl'];
+        }
+        
+        // Ensure arrays exist
+        $post['tags'] = $post['tags'] ?? [];
+        $post['categories'] = $post['categories'] ?? [];
+        $post['_count'] = $post['_count'] ?? ['comments' => 0, 'votes' => 0];
+        
+        return $post;
     }
 }
 ?>
