@@ -38,6 +38,9 @@
                 <!-- Desktop Menu -->
                 <div class="hidden md:flex items-center space-x-8">
                     <a href="/" class="text-gray-700 hover:text-blue-600 transition-colors">Home</a>
+                    <a href="/posts" class="text-gray-700 hover:text-blue-600 transition-colors">Posts</a>
+                    <a href="/categories" class="text-gray-700 hover:text-blue-600 transition-colors">Categories</a>
+                    <a href="/tags" class="text-gray-700 hover:text-blue-600 transition-colors">Tags</a>
                     
                     <?php if (isset($user) && $user): ?>
                         <a href="/profile" class="text-gray-700 hover:text-blue-600 transition-colors">Profile</a>
@@ -60,7 +63,10 @@
             <!-- Mobile Menu -->
             <div x-show="mobileMenuOpen" x-cloak class="md:hidden border-t py-4 space-y-2">
                 <a href="/" class="block text-gray-700 hover:text-blue-600 transition-colors">Home</a>
-                
+                <a href="/posts" class="block text-gray-700 hover:text-blue-600 transition-colors">Posts</a>
+                <a href="/categories" class="block text-gray-700 hover:text-blue-600 transition-colors">Categories</a>
+                <a href="/tags" class="block text-gray-700 hover:text-blue-600 transition-colors">Tags</a>
+
                 <?php if (isset($user) && $user): ?>
                     <a href="/profile" class="block text-gray-700 hover:text-blue-600 transition-colors">Profile</a>
                     <a href="/logout" class="block text-gray-700 hover:text-red-600 transition-colors">Logout</a>
