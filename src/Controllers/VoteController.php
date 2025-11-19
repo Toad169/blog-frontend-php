@@ -51,16 +51,8 @@ class VoteController {
 
         $response = $this->apiClient->get("/votes/counts/{$targetId}/{$targetType}");
         
-        // Fix response format to match what the frontend expects
-        $result = [
-            'success' => $response['success'],
-            'upvotes' => $response['data']['upvotes'] ?? 0,
-            'downvotes' => $response['data']['downvotes'] ?? 0,
-            'score' => $response['data']['score'] ?? 0
-        ];
-        
         header('Content-Type: application/json');
-        echo json_encode($result);
+        echo json_encode($response);
         exit;
     }
 
@@ -75,14 +67,8 @@ class VoteController {
         $token = $this->auth->check() ? $this->auth->getToken() : null;
         $response = $this->apiClient->get("/votes/{$targetId}/{$targetType}", null, $token);
         
-        // Fix response format
-        $result = [
-            'success' => $response['success'],
-            'vote' => $response['data']['vote'] ?? null
-        ];
-        
         header('Content-Type: application/json');
-        echo json_encode($result);
+        echo json_encode($response);
         exit;
     }
 }

@@ -133,10 +133,8 @@ class PostController {
         
         if (!$response['success']) {
             http_response_code(404);
-            View::render('errors.404', [
-                'user' => $this->auth->user(),
-                'config' => $this->config
-            ]);
+            // With this:
+            View::renderError(404, 'Post not found');
             return;
         }
     
@@ -193,10 +191,8 @@ class PostController {
         $postResponse = $this->apiClient->get("/posts/{$slug}");
         if (!$postResponse['success']) {
             http_response_code(404);
-            View::render('errors.404', [
-                'user' => $this->auth->user(),
-                'config' => $this->config
-            ]);
+            // With this:
+            View::renderError(404, 'Post not found');
             return;
         }
     
@@ -241,10 +237,8 @@ class PostController {
         $postResponse = $this->apiClient->get("/posts/{$slug}");
         if (!$postResponse['success']) {
             http_response_code(404);
-            View::render('errors.404', [
-                'user' => $this->auth->user(),
-                'config' => $this->config
-            ]);
+            // With this:
+            View::renderError(404, 'Post not found');
             return;
         }
     

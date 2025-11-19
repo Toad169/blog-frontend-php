@@ -27,7 +27,14 @@ class CommentController {
             'postId' => $_POST['postId'] ?? '',
             'content' => $_POST['content'] ?? ''
         ];
-        
+
+        // Validate input
+        if (empty($commentData['postId']) || empty($commentData['content'])) {
+            $_SESSION['error'] = 'Post ID and content are required';
+            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
+            exit;
+        }
+
         $response = $this->apiClient->post('/comments', $commentData, $this->auth->getToken());
         
         if ($response['success']) {
@@ -52,18 +59,15 @@ class CommentController {
         $response = $this->apiClient->get("/comments/{$id}");
         
         if (!$response['success']) {
-            http_response_code(404);
-            View::render('errors.404', [
-                'user' => $this->auth->user(),
-                'config' => $this->config
-            ]);
-            return;
+            $_SESSION['error'] = 'Comment not found';
+            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
+            exit;
         }
     
         $comment = $response['data'];
         $user = $this->auth->user();
     
-        // FIXED: Check user ID properly - use 'userId' field from comment
+        // Check if user owns the comment or is admin/moderator
         if ($comment['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
             $_SESSION['error'] = 'You can only edit your own comments';
             header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
@@ -72,8 +76,14 @@ class CommentController {
     
         // Get the post for context
         $postResponse = $this->apiClient->get("/posts/{$comment['postId']}");
-        $post = $postResponse['success'] ? $postResponse['data'] : null;
-    
+        if (!$postResponse['success']) {
+            $_SESSION['error'] = 'Post not found';
+            header('Location: /posts');
+            exit;
+        }
+        
+        $post = $postResponse['data'];
+
         View::render('comments.edit', [
             'user' => $user,
             'config' => $this->config,
@@ -89,36 +99,28 @@ class CommentController {
             exit;
         }
     
-        // Verify ownership first
-        $commentResponse = $this->apiClient->get("/comments/{$id}");
-        if (!$commentResponse['success']) {
-            http_response_code(404);
-            View::render('errors.404', [
-                'user' => $this->auth->user(),
-                'config' => $this->config
-            ]);
-            return;
-        }
-    
-        $comment = $commentResponse['data'];
-        $user = $this->auth->user();
-    
-        // FIXED: Check user ID properly
-        if ($comment['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
-            $_SESSION['error'] = 'You can only edit your own comments';
-            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
-            exit;
-        }
-    
         $commentData = [
             'content' => $_POST['content'] ?? ''
         ];
+
+        if (empty($commentData['content'])) {
+            $_SESSION['error'] = 'Comment content is required';
+            header('Location: /comments/' . $id . '/edit');
+            exit;
+        }
     
         $response = $this->apiClient->put("/comments/{$id}", $commentData, $this->auth->getToken());
     
         if ($response['success']) {
             $_SESSION['success'] = 'Comment updated successfully!';
-            header('Location: /posts/' . $comment['postId']);
+            
+            // Get the comment to redirect to the correct post
+            $commentResponse = $this->apiClient->get("/comments/{$id}");
+            if ($commentResponse['success']) {
+                header('Location: /posts/' . $commentResponse['data']['postId']);
+            } else {
+                header('Location: /posts');
+            }
             exit;
         } else {
             $_SESSION['error'] = $response['error'] ?? 'Failed to update comment';
@@ -131,27 +133,6 @@ class CommentController {
     public function destroy($id = null) {
         if (!$this->auth->check()) {
             header('Location: /login');
-            exit;
-        }
-    
-        // Verify ownership first
-        $commentResponse = $this->apiClient->get("/comments/{$id}");
-        if (!$commentResponse['success']) {
-            http_response_code(404);
-            View::render('errors.404', [
-                'user' => $this->auth->user(),
-                'config' => $this->config
-            ]);
-            return;
-        }
-    
-        $comment = $commentResponse['data'];
-        $user = $this->auth->user();
-    
-        // FIXED: Check user ID properly
-        if ($comment['userId'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
-            $_SESSION['error'] = 'You can only delete your own comments';
-            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
             exit;
         }
     

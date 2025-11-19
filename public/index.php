@@ -40,6 +40,11 @@ $staticRoutes = [
         '/categories' => ['controller' => 'CategoryController', 'method' => 'index'],
         '/tags' => ['controller' => 'TagController', 'method' => 'index'],
         '/votes' => ['controller' => 'VoteController', 'method' => 'store'], // Debug route
+        
+        // Add this to your static GET routes for debugging
+        '/debug-vote' => ['controller' => 'VoteController', 'method' => 'debug'],
+
+        
     ],
     'POST' => [
         '/login' => ['controller' => 'AuthController', 'method' => 'login'],
@@ -48,6 +53,11 @@ $staticRoutes = [
         '/posts' => ['controller' => 'PostController', 'method' => 'store'],
         '/comments' => ['controller' => 'CommentController', 'method' => 'store'],
         '/votes' => ['controller' => 'VoteController', 'method' => 'store'],
+        // In POST routes
+        // '/comments' => ['controller' => 'CommentController', 'method' => 'store'],
+        '/comments/([^/]+)' => ['controller' => 'CommentController', 'method' => 'update', 'params' => [$matches[1]]],
+        '/comments/([^/]+)/delete' => ['controller' => 'CommentController', 'method' => 'destroy', 'params' => [$matches[1]]],
+        // '/votes' => ['controller' => 'VoteController', 'method' => 'store'],
     ]
 ];
 
@@ -135,5 +145,48 @@ if ($handler) {
 } else {
     http_response_code(404);
     echo "404 - Page Not Found for {$requestMethod} {$requestUri}";
+}
+
+// Add this temporary debug route
+if ($requestUri === '/debug-comment-test' && $requestMethod === 'POST') {
+    $testData = [
+        'postId' => $_POST['postId'] ?? 'test-post-id',
+        'content' => $_POST['content'] ?? 'Test comment content'
+    ];
+    
+    $apiClient = new \BlogFrontend\Core\ApiClient($config['api_url']);
+    $response = $apiClient->post('/comments', $testData, $_SESSION['token'] ?? '');
+    
+    echo "<pre>";
+    echo "Comment Creation Test:\n";
+    echo "Sent: " . print_r($testData, true) . "\n";
+    echo "Response: " . print_r($response, true) . "\n";
+    echo "</pre>";
+    exit;
+}
+
+// Add this debug route to see what's happening
+if ($requestUri === '/debug-comment-route') {
+    echo "<pre>";
+    echo "Comment Route Debug:\n";
+    
+    // Test if we can fetch a comment via API
+    $apiClient = new \BlogFrontend\Core\ApiClient($config['api_url']);
+    $commentId = 'cmi5g0c0n000rnz08vfnhxgtn'; // Use a real comment ID from your DB
+    
+    $response = $apiClient->get("/comments/{$commentId}");
+    echo "API Response for comment {$commentId}:\n";
+    print_r($response);
+    
+    echo "\nCurrent Routes:\n";
+    echo "GET /comments/{id}/edit should go to CommentController@edit\n";
+    echo "POST /comments/{id} should go to CommentController@update\n"; 
+    echo "POST /comments/{id}/delete should go to CommentController@destroy\n";
+    
+    echo "\nSession User:\n";
+    print_r($_SESSION['user'] ?? 'No user in session');
+    
+    echo "</pre>";
+    exit;
 }
 ?>
