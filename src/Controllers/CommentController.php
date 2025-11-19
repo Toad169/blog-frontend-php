@@ -42,13 +42,88 @@ class CommentController {
     }
     
     // Update comment (comment owner or admin/moderator)
+    public function edit($id = null) {
+        if (!$this->auth->check()) {
+            header('Location: /login');
+            exit;
+        }
+    
+        // Get the comment first
+        $response = $this->apiClient->get("/comments/{$id}");
+        
+        if (!$response['success']) {
+            http_response_code(404);
+            View::render('errors.404', [
+                'user' => $this->auth->user(),
+                'config' => $this->config
+            ]);
+            return;
+        }
+    
+        $comment = $response['data'];
+        $user = $this->auth->user();
+    
+        // Check if user owns the comment or is admin/moderator
+        if ($comment['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+            $_SESSION['error'] = 'You can only edit your own comments';
+            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
+            exit;
+        }
+    
+        // Get the post for context
+        $postResponse = $this->apiClient->get("/posts/{$comment['postId']}");
+        $post = $postResponse['success'] ? $postResponse['data'] : null;
+    
+        View::render('comments.edit', [
+            'user' => $user,
+            'config' => $this->config,
+            'comment' => $comment,
+            'post' => $post
+        ]);
+    }
+    
+    // Update comment (comment owner or admin/moderator)
     public function update($id = null) {
         if (!$this->auth->check()) {
             header('Location: /login');
             exit;
         }
-        
-        // Implementation for updating comment
+    
+        // Verify ownership first
+        $commentResponse = $this->apiClient->get("/comments/{$id}");
+        if (!$commentResponse['success']) {
+            http_response_code(404);
+            View::render('errors.404', [
+                'user' => $this->auth->user(),
+                'config' => $this->config
+            ]);
+            return;
+        }
+    
+        $comment = $commentResponse['data'];
+        $user = $this->auth->user();
+    
+        if ($comment['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+            $_SESSION['error'] = 'You can only edit your own comments';
+            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
+            exit;
+        }
+    
+        $commentData = [
+            'content' => $_POST['content'] ?? ''
+        ];
+    
+        $response = $this->apiClient->put("/comments/{$id}", $commentData, $this->auth->getToken());
+    
+        if ($response['success']) {
+            $_SESSION['success'] = 'Comment updated successfully!';
+            header('Location: /posts/' . $comment['postId']);
+            exit;
+        } else {
+            $_SESSION['error'] = $response['error'] ?? 'Failed to update comment';
+            header('Location: /comments/' . $id . '/edit');
+            exit;
+        }
     }
     
     // Delete comment (comment owner or admin/moderator)
@@ -57,8 +132,38 @@ class CommentController {
             header('Location: /login');
             exit;
         }
-        
-        // Implementation for deleting comment
+    
+        // Verify ownership first
+        $commentResponse = $this->apiClient->get("/comments/{$id}");
+        if (!$commentResponse['success']) {
+            http_response_code(404);
+            View::render('errors.404', [
+                'user' => $this->auth->user(),
+                'config' => $this->config
+            ]);
+            return;
+        }
+    
+        $comment = $commentResponse['data'];
+        $user = $this->auth->user();
+    
+        if ($comment['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+            $_SESSION['error'] = 'You can only delete your own comments';
+            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
+            exit;
+        }
+    
+        $response = $this->apiClient->delete("/comments/{$id}", $this->auth->getToken());
+    
+        if ($response['success']) {
+            $_SESSION['success'] = 'Comment deleted successfully!';
+        } else {
+            $_SESSION['error'] = $response['error'] ?? 'Failed to delete comment';
+        }
+    
+        header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
+        exit;
     }
+    
 }
 ?>

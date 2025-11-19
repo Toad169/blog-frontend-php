@@ -145,9 +145,47 @@ class PostController {
             header('Location: /login');
             exit;
         }
+    
+        // Get the post first
+        $response = $this->apiClient->get("/posts/{$slug}");
         
-        // Implementation for edit form
-        // You'll need to check if user owns the post or is admin/moderator
+        if (!$response['success']) {
+            http_response_code(404);
+            View::render('errors.404', [
+                'user' => $this->auth->user(),
+                'config' => $this->config
+            ]);
+            return;
+        }
+    
+        $post = $response['data'];
+        $user = $this->auth->user();
+    
+        // Check if user owns the post or is admin/moderator
+        if ($post['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+            $_SESSION['error'] = 'You can only edit your own posts';
+            header('Location: /posts/' . $slug);
+            exit;
+        }
+    
+        // Get categories for dropdown
+        $categoriesResponse = $this->apiClient->get('/categories');
+        $categories = $categoriesResponse['success'] ? $categoriesResponse['data']['categories'] : [];
+    
+        // Prepare tags for display
+        $tagNames = [];
+        foreach ($post['tags'] as $postTag) {
+            $tagNames[] = $postTag['tag']['name'];
+        }
+    
+        View::render('posts.edit', [
+            'user' => $user,
+            'config' => $this->config,
+            'post' => $post,
+            'categories' => $categories,
+            'currentTags' => implode(', ', $tagNames),
+            'currentCategoryIds' => array_column($post['categories'], 'categoryId')
+        ]);
     }
     
     // Update post (post owner or admin/moderator)
@@ -156,8 +194,45 @@ class PostController {
             header('Location: /login');
             exit;
         }
-        
-        // Implementation for updating post
+    
+        // Verify ownership first
+        $postResponse = $this->apiClient->get("/posts/{$slug}");
+        if (!$postResponse['success']) {
+            http_response_code(404);
+            View::render('errors.404', [
+                'user' => $this->auth->user(),
+                'config' => $this->config
+            ]);
+            return;
+        }
+    
+        $post = $postResponse['data'];
+        $user = $this->auth->user();
+    
+        if ($post['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+            $_SESSION['error'] = 'You can only edit your own posts';
+            header('Location: /posts/' . $slug);
+            exit;
+        }
+    
+        $postData = [
+            'title' => $_POST['title'] ?? '',
+            'content' => $_POST['content'] ?? '',
+            'tags' => isset($_POST['tags']) ? explode(',', $_POST['tags']) : [],
+            'categories' => $_POST['categories'] ?? []
+        ];
+    
+        $response = $this->apiClient->put("/posts/{$slug}", $postData, $this->auth->getToken());
+    
+        if ($response['success']) {
+            $_SESSION['success'] = 'Post updated successfully!';
+            header('Location: /posts/' . $response['data']['slug']);
+            exit;
+        } else {
+            $_SESSION['error'] = $response['error'] ?? 'Failed to update post';
+            header('Location: /posts/' . $slug . '/edit');
+            exit;
+        }
     }
     
     // Delete post (post owner or admin/moderator)
@@ -166,8 +241,38 @@ class PostController {
             header('Location: /login');
             exit;
         }
-        
-        // Implementation for deleting post
+    
+        // Verify ownership first
+        $postResponse = $this->apiClient->get("/posts/{$slug}");
+        if (!$postResponse['success']) {
+            http_response_code(404);
+            View::render('errors.404', [
+                'user' => $this->auth->user(),
+                'config' => $this->config
+            ]);
+            return;
+        }
+    
+        $post = $postResponse['data'];
+        $user = $this->auth->user();
+    
+        if ($post['user']['id'] !== $user['id'] && !in_array($user['role'], ['admin', 'mod'])) {
+            $_SESSION['error'] = 'You can only delete your own posts';
+            header('Location: /posts/' . $slug);
+            exit;
+        }
+    
+        $response = $this->apiClient->delete("/posts/{$slug}", $this->auth->getToken());
+    
+        if ($response['success']) {
+            $_SESSION['success'] = 'Post deleted successfully!';
+            header('Location: /posts');
+            exit;
+        } else {
+            $_SESSION['error'] = $response['error'] ?? 'Failed to delete post';
+            header('Location: /posts/' . $slug);
+            exit;
+        }
     }
 }
 ?>

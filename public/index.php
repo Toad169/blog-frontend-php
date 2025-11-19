@@ -39,6 +39,12 @@ $routes = [
         '/posts/create' => ['controller' => 'PostController', 'method' => 'create'],
         '/categories' => ['controller' => 'CategoryController', 'method' => 'index'],
         '/tags' => ['controller' => 'TagController', 'method' => 'index'],
+
+        '/posts/{slug}/edit' => ['controller' => 'PostController', 'method' => 'edit'],
+        '/comments/{id}/edit' => ['controller' => 'CommentController', 'method' => 'edit'],
+
+        '/votes/counts/{targetId}/{targetType}' => ['controller' => 'VoteController', 'method' => 'getCounts'],
+        '/votes/{targetId}/{targetType}' => ['controller' => 'VoteController', 'method' => 'getUserVote'],
     ],
     'POST' => [
         '/login' => ['controller' => 'AuthController', 'method' => 'login'],
@@ -47,6 +53,11 @@ $routes = [
         '/posts' => ['controller' => 'PostController', 'method' => 'store'],
         '/comments' => ['controller' => 'CommentController', 'method' => 'store'],
         '/votes' => ['controller' => 'VoteController', 'method' => 'store'],
+
+        '/posts/{slug}' => ['controller' => 'PostController', 'method' => 'update'],
+        '/posts/{slug}/delete' => ['controller' => 'PostController', 'method' => 'destroy'],
+        '/comments/{id}' => ['controller' => 'CommentController', 'method' => 'update'],
+        '/comments/{id}/delete' => ['controller' => 'CommentController', 'method' => 'destroy'],
     ]
 ];
 
@@ -94,5 +105,47 @@ if ($handler) {
 } else {
     http_response_code(404);
     echo "404 - Page Not Found";
+}
+
+// Add these dynamic route handlers after your existing ones:
+
+// Check for post edit route: /posts/{slug}/edit
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/posts/([^/]+)/edit$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'PostController', 'method' => 'edit', 'params' => [$matches[1]]];
+}
+
+// Check for post update route: /posts/{slug}
+if (!$handler && $requestMethod === 'POST' && preg_match('#^/posts/([^/]+)$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'PostController', 'method' => 'update', 'params' => [$matches[1]]];
+}
+
+// Check for post delete route: /posts/{slug}/delete
+if (!$handler && $requestMethod === 'POST' && preg_match('#^/posts/([^/]+)/delete$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'PostController', 'method' => 'destroy', 'params' => [$matches[1]]];
+}
+
+// Check for comment edit route: /comments/{id}/edit
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/comments/([^/]+)/edit$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'CommentController', 'method' => 'edit', 'params' => [$matches[1]]];
+}
+
+// Check for comment update route: /comments/{id}
+if (!$handler && $requestMethod === 'POST' && preg_match('#^/comments/([^/]+)$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'CommentController', 'method' => 'update', 'params' => [$matches[1]]];
+}
+
+// Check for comment delete route: /comments/{id}/delete
+if (!$handler && $requestMethod === 'POST' && preg_match('#^/comments/([^/]+)/delete$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'CommentController', 'method' => 'destroy', 'params' => [$matches[1]]];
+}
+
+// Check for vote counts route: /votes/counts/{targetId}/{targetType}
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/votes/counts/([^/]+)/([^/]+)$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'VoteController', 'method' => 'getCounts', 'params' => [$matches[1], $matches[2]]];
+}
+
+// Check for user vote route: /votes/{targetId}/{targetType}
+if (!$handler && $requestMethod === 'GET' && preg_match('#^/votes/([^/]+)/([^/]+)$#', $requestUri, $matches)) {
+    $handler = ['controller' => 'VoteController', 'method' => 'getUserVote', 'params' => [$matches[1], $matches[2]]];
 }
 ?>

@@ -26,15 +26,17 @@
                     
                     <!-- Vote Buttons -->
                     <?php if (isset($user) && $user): ?>
-                    <div class="flex items-center space-x-2" x-data="voteComponent(<?php echo $post['id']; ?>, 'post')">
-                        <button @click="vote('up')" :class="userVote?.type === 'up' ? 'text-green-600' : 'text-gray-400'" class="p-1 hover:text-green-600 transition-colors">
-                            <i class="h-5 w-5" data-lucide="thumbs-up"></i>
-                        </button>
-                        <span x-text="score" class="text-sm font-medium text-gray-700"></span>
-                        <button @click="vote('down')" :class="userVote?.type === 'down' ? 'text-red-600' : 'text-gray-400'" class="p-1 hover:text-red-600 transition-colors">
-                            <i class="h-5 w-5" data-lucide="thumbs-down"></i>
-                        </button>
-                    </div>
+                        <div class="flex items-center space-x-2" x-data="voteComponent(<?php echo $post['id']; ?>, 'post')">
+                            <button @click="vote('up')" :class="userVote?.type === 'up' ? 'text-green-600 bg-green-50' : 'text-gray-400'" 
+                                    class="p-2 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors">
+                                <i class="h-5 w-5" data-lucide="thumbs-up"></i>
+                            </button>
+                            <span x-text="score" class="text-sm font-medium text-gray-700 min-w-8 text-center"></span>
+                            <button @click="vote('down')" :class="userVote?.type === 'down' ? 'text-red-600 bg-red-50' : 'text-gray-400'" 
+                                    class="p-2 rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors">
+                                <i class="h-5 w-5" data-lucide="thumbs-down"></i>
+                            </button>
+                        </div>
                     <?php endif; ?>
                 </div>
                 
@@ -152,10 +154,19 @@
                                 <?php echo $comment['_count']['votes'] ?? 0; ?>
                             </span>
                             
-                            <?php if (isset($user) && $user && ($user['id'] === $comment['user']['id'] || in_array($user['role'], ['admin', 'mod']))): ?>
-                            <div class="flex space-x-3">
-                                <button class="text-blue-600 hover:text-blue-800">Edit</button>
-                                <button class="text-red-600 hover:text-red-800">Delete</button>
+                            <?php if (isset($user) && $user && ($user['id'] === $post['user']['id'] || in_array($user['role'], ['admin', 'mod']))): ?>
+                            <div class="flex space-x-4">
+                                <a href="/posts/<?php echo $post['slug']; ?>/edit" class="text-blue-600 hover:text-blue-800 text-sm flex items-center">
+                                    <i class="h-4 w-4 mr-1" data-lucide="edit"></i>
+                                    Edit
+                                </a>
+                                <form method="POST" action="/posts/<?php echo $post['slug']; ?>/delete" class="inline">
+                                    <button type="submit" onclick="return confirm('Are you sure you want to delete this post?')" 
+                                            class="text-red-600 hover:text-red-800 text-sm flex items-center">
+                                        <i class="h-4 w-4 mr-1" data-lucide="trash-2"></i>
+                                        Delete
+                                    </button>
+                                </form>
                             </div>
                             <?php endif; ?>
                         </div>
