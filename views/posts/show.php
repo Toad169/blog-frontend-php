@@ -26,14 +26,20 @@
                     
                     <!-- Vote Buttons -->
                     <?php if (isset($user) && $user): ?>
-                    <div class="flex items-center space-x-2" x-data="voteComponent('<?php echo $post['id']; ?>', 'post')">
-                        <button @click="vote('up')" :class="userVote?.type === 'up' ? 'text-green-600 bg-green-50' : 'text-gray-400'" 
-                                class="p-2 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors">
+                    <div class="flex items-center space-x-2" 
+                         x-data="voteComponent('<?php echo $post['id']; ?>', 'post')"
+                         x-init="init()">
+                        <button @click="vote('up')" 
+                                :class="userVote?.type === 'up' ? 'text-green-600 bg-green-50' : 'text-gray-400'" 
+                                class="p-2 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors"
+                                :disabled="loading">
                             <i class="h-5 w-5" data-lucide="thumbs-up"></i>
                         </button>
                         <span x-text="score" class="text-sm font-medium text-gray-700 min-w-8 text-center"></span>
-                        <button @click="vote('down')" :class="userVote?.type === 'down' ? 'text-red-600 bg-red-50' : 'text-gray-400'" 
-                                class="p-2 rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors">
+                        <button @click="vote('down')" 
+                                :class="userVote?.type === 'down' ? 'text-red-600 bg-red-50' : 'text-gray-400'" 
+                                class="p-2 rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors"
+                                :disabled="loading">
                             <i class="h-5 w-5" data-lucide="thumbs-down"></i>
                         </button>
                     </div>
@@ -42,7 +48,27 @@
                 
                 <h1 class="text-3xl font-bold text-gray-900 mb-4"><?php echo htmlspecialchars($post['title']); ?></h1>
                 
-                <!-- Tags & Categories remain the same -->
+                <!-- Tags -->
+                <?php if (!empty($post['tags'])): ?>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <?php foreach ($post['tags'] as $postTag): ?>
+                    <a href="/tags/<?php echo urlencode($postTag['tag']['name']); ?>" class="inline-block bg-blue-100 text-blue-700 text-sm px-3 py-1 rounded-full hover:bg-blue-200 transition-colors">
+                        #<?php echo htmlspecialchars($postTag['tag']['name']); ?>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+                
+                <!-- Categories -->
+                <?php if (!empty($post['categories'])): ?>
+                <div class="flex flex-wrap gap-2">
+                    <?php foreach ($post['categories'] as $postCategory): ?>
+                    <a href="/categories/<?php echo $postCategory['category']['id']; ?>/posts" class="inline-block bg-gray-100 text-gray-700 text-sm px-3 py-1 rounded hover:bg-gray-200 transition-colors">
+                        <?php echo htmlspecialchars($postCategory['category']['title']); ?>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
             </header>
             
             <!-- Post Content -->
@@ -50,7 +76,36 @@
                 <?php echo $post['contentHtml'] ?? nl2br(htmlspecialchars($post['content'])); ?>
             </div>
             
-            <!-- Post Stats & Actions remain the same -->
+            <!-- Post Stats -->
+            <footer class="flex items-center justify-between pt-6 border-t border-gray-200">
+                <div class="flex items-center space-x-6 text-sm text-gray-500">
+                    <span class="flex items-center">
+                        <i class="h-4 w-4 mr-1" data-lucide="message-circle"></i>
+                        <?php echo count($post['comments'] ?? []); ?> comments
+                    </span>
+                    <!-- Dynamic vote count that updates with Alpine -->
+                    <span class="flex items-center" x-data="{ postVoteCount: <?php echo $post['_count']['votes'] ?? 0; ?> }" 
+                          x-text="postVoteCount">
+                        <i class="h-4 w-4 mr-1" data-lucide="heart"></i>
+                    </span>
+                </div>
+                
+                <?php if (isset($user) && $user && ($user['id'] === $post['user']['id'] || in_array($user['role'], ['admin', 'mod']))): ?>
+                <div class="flex space-x-4">
+                    <a href="/posts/<?php echo $post['slug']; ?>/edit" class="text-blue-600 hover:text-blue-800 text-sm flex items-center">
+                        <i class="h-4 w-4 mr-1" data-lucide="edit"></i>
+                        Edit
+                    </a>
+                    <form method="POST" action="/posts/<?php echo $post['slug']; ?>/delete" class="inline">
+                        <button type="submit" onclick="return confirm('Are you sure you want to delete this post?')" 
+                                class="text-red-600 hover:text-red-800 text-sm flex items-center">
+                            <i class="h-4 w-4 mr-1" data-lucide="trash-2"></i>
+                            Delete
+                        </button>
+                    </form>
+                </div>
+                <?php endif; ?>
+            </footer>
         </div>
     </article>
     
@@ -93,14 +148,20 @@
                             
                             <!-- Comment Vote Buttons -->
                             <?php if (isset($user) && $user): ?>
-                            <div class="flex items-center space-x-1" x-data="voteComponent('<?php echo $comment['id']; ?>', 'comment')">
-                                <button @click="vote('up')" :class="userVote?.type === 'up' ? 'text-green-600 bg-green-50' : 'text-gray-400'" 
-                                        class="p-1 rounded hover:bg-green-50 hover:text-green-600 transition-colors">
+                            <div class="flex items-center space-x-1" 
+                                 x-data="voteComponent('<?php echo $comment['id']; ?>', 'comment')"
+                                 x-init="init()">
+                                <button @click="vote('up')" 
+                                        :class="userVote?.type === 'up' ? 'text-green-600 bg-green-50' : 'text-gray-400'" 
+                                        class="p-1 rounded hover:bg-green-50 hover:text-green-600 transition-colors"
+                                        :disabled="loading">
                                     <i class="h-4 w-4" data-lucide="thumbs-up"></i>
                                 </button>
                                 <span x-text="score" class="text-xs font-medium text-gray-700 min-w-4 text-center"></span>
-                                <button @click="vote('down')" :class="userVote?.type === 'down' ? 'text-red-600 bg-red-50' : 'text-gray-400'" 
-                                        class="p-1 rounded hover:bg-red-50 hover:text-red-600 transition-colors">
+                                <button @click="vote('down')" 
+                                        :class="userVote?.type === 'down' ? 'text-red-600 bg-red-50' : 'text-gray-400'" 
+                                        class="p-1 rounded hover:bg-red-50 hover:text-red-600 transition-colors"
+                                        :disabled="loading">
                                     <i class="h-4 w-4" data-lucide="thumbs-down"></i>
                                 </button>
                             </div>
@@ -110,9 +171,10 @@
                         <p class="text-gray-700 mb-2"><?php echo nl2br(htmlspecialchars($comment['content'])); ?></p>
                         
                         <div class="flex items-center justify-between text-sm text-gray-500">
-                            <span class="flex items-center">
+                            <!-- Dynamic comment vote count -->
+                            <span class="flex items-center" x-data="{ commentVoteCount: <?php echo $comment['_count']['votes'] ?? 0; ?> }" 
+                                  x-text="commentVoteCount">
                                 <i class="h-3 w-3 mr-1" data-lucide="heart"></i>
-                                <?php echo $comment['_count']['votes'] ?? 0; ?>
                             </span>
                             
                             <?php if (isset($user) && $user && ($user['id'] === $comment['userId'] || in_array($user['role'], ['admin', 'mod']))): ?>
@@ -149,14 +211,18 @@ function voteComponent(targetId, targetType) {
         loading: false,
         
         async init() {
+            console.log('Initializing vote component for:', this.targetId, this.targetType);
             await this.loadVoteData();
         },
         
         async loadVoteData() {
             try {
+                console.log('Loading vote data...');
+                
                 // Load user vote
                 const voteResponse = await fetch(`/votes/${this.targetId}/${this.targetType}`);
                 const voteData = await voteResponse.json();
+                console.log('User vote response:', voteData);
                 
                 if (voteData.success) {
                     this.userVote = voteData.vote;
@@ -165,9 +231,12 @@ function voteComponent(targetId, targetType) {
                 // Load vote counts
                 const countResponse = await fetch(`/votes/counts/${this.targetId}/${this.targetType}`);
                 const countData = await countResponse.json();
+                console.log('Vote counts response:', countData);
                 
                 if (countData.success) {
                     this.score = countData.score || 0;
+                    // Update the static vote count display
+                    this.updateStaticVoteCount(this.score);
                 }
             } catch (error) {
                 console.error('Error loading vote data:', error);
@@ -178,6 +247,7 @@ function voteComponent(targetId, targetType) {
             if (this.loading) return;
             
             this.loading = true;
+            console.log('Voting:', type, 'on', this.targetId, this.targetType);
             
             try {
                 const formData = new FormData();
@@ -191,12 +261,16 @@ function voteComponent(targetId, targetType) {
                 });
                 
                 const result = await response.json();
+                console.log('Vote API response:', result);
                 
                 if (result.success) {
                     // Update UI immediately from response
                     this.userVote = result.vote;
                     this.score = result.score || 0;
+                    // Update the static vote count display
+                    this.updateStaticVoteCount(this.score);
                 } else {
+                    console.error('Vote failed:', result.error);
                     if (result.error === 'Please login to vote') {
                         window.location.href = '/login';
                         return;
@@ -209,7 +283,20 @@ function voteComponent(targetId, targetType) {
             } finally {
                 this.loading = false;
             }
+        },
+        
+        updateStaticVoteCount(newScore) {
+            // Find and update any static vote count elements for this target
+            const staticCountElements = document.querySelectorAll(`[data-vote-target="${this.targetId}"]`);
+            staticCountElements.forEach(el => {
+                el.textContent = newScore;
+            });
         }
     }
 }
+
+// Initialize Lucide icons when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    lucide.createIcons();
+});
 </script>

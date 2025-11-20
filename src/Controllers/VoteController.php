@@ -71,5 +71,25 @@ class VoteController {
         echo json_encode($response);
         exit;
     }
+
+    // Add this method to VoteController.php
+    public function debug() {
+        echo "<pre>";
+        echo "Vote Debug Info:\n";
+        
+        // Test API connection
+        $response = $this->apiClient->get('/api/debug-votes');
+        echo "API Response for /api/debug-votes:\n";
+        print_r($response);
+        
+        echo "\nSession User:\n";
+        print_r($_SESSION['user'] ?? 'No user');
+        
+        echo "\nToken:\n";
+        echo $this->auth->getToken() ? 'Exists' : 'Missing';
+        
+        echo "</pre>";
+        exit;
+    }
 }
 ?>

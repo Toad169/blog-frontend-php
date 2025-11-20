@@ -112,7 +112,9 @@
                             <a href="/categories/<?php echo $postCategory['category']['id']; ?>/posts" class="text-blue-600 hover:text-blue-800 text-xs">
                                 <?php echo htmlspecialchars($postCategory['category']['title']); ?>
                             </a>
-                            <?php if ($postCategory !== end(array_slice($post['categories'], 0, 2))): ?>,<?php endif; ?>
+                            <?php 
+                            $slicedCategories = array_slice($post['categories'], 0, 2);
+                            if ($postCategory !== end($slicedCategories)): ?>,<?php endif; ?>
                             <?php endforeach; ?>
                         </div>
                         <?php endif; ?>

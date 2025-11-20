@@ -15,7 +15,7 @@ class CommentController {
         $this->auth = new Auth($config);
         $this->apiClient = new \BlogFrontend\Core\ApiClient($config['api_url']);
     }
-    
+
     // Store new comment (logged-in users only)
     public function store() {
         if (!$this->auth->check()) {
@@ -49,6 +49,7 @@ class CommentController {
     }
     
     // Edit comment (comment owner or admin/moderator)
+    // Edit comment (comment owner or admin/moderator)
     public function edit($id = null) {
         if (!$this->auth->check()) {
             header('Location: /login');
@@ -74,15 +75,31 @@ class CommentController {
             exit;
         }
     
-        // Get the post for context
-        $postResponse = $this->apiClient->get("/posts/{$comment['postId']}");
-        if (!$postResponse['success']) {
-            $_SESSION['error'] = 'Post not found';
-            header('Location: /posts');
-            exit;
-        }
+        // Get the post for context - FIXED: Get post by ID using the correct endpoint
+        $postResponse = $this->apiClient->get("/posts/id/{$comment['postId']}");
         
-        $post = $postResponse['data'];
+        if (!$postResponse['success']) {
+            // If post not found by ID, try to get all posts and find the right one
+            $allPostsResponse = $this->apiClient->get('/posts');
+            $post = null;
+            
+            if ($allPostsResponse['success']) {
+                foreach ($allPostsResponse['data']['posts'] as $p) {
+                    if ($p['id'] === $comment['postId']) {
+                        $post = $p;
+                        break;
+                    }
+                }
+            }
+            
+            if (!$post) {
+                $_SESSION['error'] = 'Post not found';
+                header('Location: /posts');
+                exit;
+            }
+        } else {
+            $post = $postResponse['data'];
+        }
 
         View::render('comments.edit', [
             'user' => $user,
@@ -91,6 +108,7 @@ class CommentController {
             'post' => $post
         ]);
     }
+
     
     // Update comment (comment owner or admin/moderator)
     public function update($id = null) {
@@ -145,6 +163,26 @@ class CommentController {
         }
     
         header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/posts'));
+        exit;
+    }
+    // Add this method to your CommentController.php
+    // Add this method to CommentController.php
+    public function debug() {
+        echo "<pre>";
+        echo "Comment Debug Info:\n";
+        
+        // Test API connection
+        $response = $this->apiClient->get('/api/debug-comments');
+        echo "API Response for /api/debug-comments:\n";
+        print_r($response);
+        
+        echo "\nSession User:\n";
+        print_r($_SESSION['user'] ?? 'No user');
+        
+        echo "\nToken:\n";
+        echo $this->auth->getToken() ? 'Exists' : 'Missing';
+        
+        echo "</pre>";
         exit;
     }
 }

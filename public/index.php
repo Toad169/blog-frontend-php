@@ -39,12 +39,11 @@ $staticRoutes = [
         '/posts/create' => ['controller' => 'PostController', 'method' => 'create'],
         '/categories' => ['controller' => 'CategoryController', 'method' => 'index'],
         '/tags' => ['controller' => 'TagController', 'method' => 'index'],
-        '/votes' => ['controller' => 'VoteController', 'method' => 'store'], // Debug route
-        
-        // Add this to your static GET routes for debugging
         '/debug-vote' => ['controller' => 'VoteController', 'method' => 'debug'],
 
-        
+        // In your static GET routes array, add:
+        '/debug-votes' => ['controller' => 'VoteController', 'method' => 'debug'],
+        '/debug-comments' => ['controller' => 'CommentController', 'method' => 'debug'],
     ],
     'POST' => [
         '/login' => ['controller' => 'AuthController', 'method' => 'login'],
@@ -53,11 +52,6 @@ $staticRoutes = [
         '/posts' => ['controller' => 'PostController', 'method' => 'store'],
         '/comments' => ['controller' => 'CommentController', 'method' => 'store'],
         '/votes' => ['controller' => 'VoteController', 'method' => 'store'],
-        // In POST routes
-        // '/comments' => ['controller' => 'CommentController', 'method' => 'store'],
-        '/comments/([^/]+)' => ['controller' => 'CommentController', 'method' => 'update', 'params' => [$matches[1]]],
-        '/comments/([^/]+)/delete' => ['controller' => 'CommentController', 'method' => 'destroy', 'params' => [$matches[1]]],
-        // '/votes' => ['controller' => 'VoteController', 'method' => 'store'],
     ]
 ];
 
